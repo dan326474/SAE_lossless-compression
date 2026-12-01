@@ -32,10 +32,11 @@ int increase_dict(Dictionary *dict){      //if dict full
     Entry *new_alphabet = realloc(dict->alphabet, new_capacity * sizeof(*dict->alphabet));      //allocs new_capacity to alphabet
        
     if (new_alphabet == NULL) return 1;     //realloc failed; no changes
-
+    
+    free(dict->alphabet);
     dict->alphabet = new_alphabet;
     dict->capacity = new_capacity;
-
+    
     return 0;
 }
 
