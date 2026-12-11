@@ -37,7 +37,7 @@ int increment(Dictionary *dict, char c);
 int increase_dict(Dictionary *dict);
 void bubble_sort(Dictionary *dict);
 
-Queue create_queue(FILE *input, const Dictionary *dict);
+int create_queue(Queue *queue, const Dictionary *dict);
 
 int create_tree(Queue *priority_queue, Node *root);
 
