@@ -35,13 +35,14 @@ Dictionary *create_dictionary();
 int new_entry(Dictionary *dict, char c);
 int increment(Dictionary *dict, char c);
 int increase_dict(Dictionary *dict);
-void bubble_sort(Dictionary *dict);
 
 int create_queue(Queue *queue, const Dictionary *dict);
+void bubble_sort(Queue *queue);
+void swap_nodes(Node **a, Node **b);
 
-int create_tree(Queue *priority_queue, Node *root);
+int create_tree(Queue *queue);
 
 int zip(FILE *input, Dictionary *dict, FILE *output);
-void read_file(FILE *input, Dictionary *dict);
+int read_file(FILE *input, Dictionary *dict);
 
 #endif
