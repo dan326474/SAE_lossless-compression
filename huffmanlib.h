@@ -5,8 +5,8 @@
 #include <stddef.h>
 
 typedef struct {
-    char key;
-    size_t val;        //like int; cannot be <0; best use for sizes/counts
+    unsigned char key;
+    size_t val;         //like int; cannot be <0; best use for sizes/counts
 } Entry;
 
 typedef struct {
@@ -20,7 +20,8 @@ typedef struct Node Node;
 struct Node {
     int is_leaf;
     size_t freq;
-    char chara;    //leaves only
+    unsigned char ch; //leaves only
+    char *code;
     Node *left;
     Node *right;
 };
@@ -32,16 +33,20 @@ typedef struct {
 } Queue;
 
 Dictionary *create_dictionary();
-int new_entry(Dictionary *dict, char c);
-int increment(Dictionary *dict, char c);
+int new_entry(Dictionary *dict, unsigned char c);
+int increment(Dictionary *dict, unsigned char c);
 int increase_dict(Dictionary *dict);
-void bubble_sort(Dictionary *dict);
 
 int create_queue(Queue *queue, const Dictionary *dict);
+void bubble_sort(Queue *queue);
+void swap_nodes(Node **a, Node **b);
 
-int create_tree(Queue *priority_queue, Node *root);
+int create_tree(Queue *queue);
 
 int zip(FILE *input, Dictionary *dict, FILE *output);
-void read_file(FILE *input, Dictionary *dict);
+int read_file(FILE *input, Dictionary *dict);
+int encode_file(FILE *input, Node *ROOT, FILE *output);
+int encode_leaves(Node *node, char path[], size_t  depth);
+const char *find_code(const Node *node, unsigned char c);
 
 #endif
