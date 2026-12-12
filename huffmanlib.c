@@ -64,6 +64,9 @@ int read_file(FILE *input, Dictionary *dict){
         }
     }
 
+    /*file reading error => fgetc returns EOF => dict->size == 0 if it happens at start*/
+    if (ferror(input)) return 1;
+
     return 0;                                       //read whole file successfully
 }
 
@@ -137,7 +140,16 @@ int create_tree(Queue *queue){
 
 /*takes a file in and spits a compressed file out; returns error code*/
 int zip(FILE *input, Dictionary *dict, FILE *output){
-    if (read_file(input, dict) != 0) return 1;
+    if (read_file(input, dict) != 0) return 1;      //attempts to read file
+
+    /*empty file causes fgetc == EOF => dict->size == 0*/
+    if (dict->size == 0) return 1;
+
     Queue queue = {0};
-    create_queue(&queue, dict);
+    if (create_queue(&queue, dict) != 0) return 1;  //attempts to create queue
+
+    if (create_tree(&queue) != 0) return 1;         //attempts to create tree
+    const Node *ROOT = queue.items[0];
+
+    return 0;                                       //nothing failed thank god
 }
