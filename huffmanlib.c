@@ -188,7 +188,7 @@ const char *find_code(const Node *node, unsigned char c){
     return find_code(node->right, c);               //takes right turn
 }
 
-/*reads file sequentially, encodes the entire string*/
+/*reads file sequentially, encodes entire str*/
 int encode_file(FILE *input, Node *root, FILE *output){
     int c;
 
@@ -241,9 +241,9 @@ int zip(FILE *input, Dictionary *dict, FILE *output){
     return 0;                                       //nothing failed thank god
 }
 
-/* ===== bits, tree storage, decoding ===== */
+/*bits, tree storage, decoding*/
 
-/*adds one bit to buffer; writes a byte once 8 bits are stored*/
+/*adds one bit to buffer; writes a byte once 8 bits stored*/
 int write_bit(BitWriter *bw, int bit){
     bw->buffer = (bw->buffer << 1) | (bit & 1);
     bw->count++;
@@ -272,7 +272,7 @@ int flush_bits(BitWriter *bw){
     return 0;
 }
 
-/*returns 0 or 1, or -1 if end of file*/
+/*returns 0 or 1, or -1 if EOF*/
 int read_bit(BitReader *br){
     if (br->count == 0){
         int c = fgetc(br->file);
@@ -294,7 +294,7 @@ int read_byte(BitReader *br){
     return c;
 }
 
-/*preorder: leaf = 1 + 8 bits of the char ; internal node = 0 then left then right*/
+/*preorder: leaf = 1 + 8 bits of char ; internal node = 0 then left then right*/
 int write_tree(BitWriter *bw, const Node *node){
     if (node->is_leaf){
         if (write_bit(bw, 1) != 0) return 1;
