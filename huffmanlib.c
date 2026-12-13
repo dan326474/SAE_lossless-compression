@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include "huffmanlib.h"
 
 #define INITIAL_DICT_CAPACITY 8     //arbitrary value
@@ -204,7 +205,6 @@ int encode_file(FILE *input, Node *root, FILE *output){
     if (ferror(input) || ferror(output)) return 1;  // ferror(input) != 0 if input error; same for output
     return 0;
 }
-/*Note: Codes are stored as chars so far, not as bits*/
 
 /*takes a file in and spits a compressed file out; returns error code*/
 int zip(FILE *input, Dictionary *dict, FILE *output){
@@ -226,7 +226,144 @@ int zip(FILE *input, Dictionary *dict, FILE *output){
       returns 0 if success
       read_file already reachhed EOF before*/
     if (fseek(input, 0, SEEK_SET) != 0) return 1;       
-    if (encode_file(input, root, output) != 0) return 1;
+    size_t nb_chars = 0;                            //total number of chars in input
+    for (size_t i = 0; i < dict->size; i++)
+        nb_chars += dict->alphabet[i].val;
 
+    if (encode_file_bits(input, root, nb_chars, output) != 0){
+        free_tree(root);
+        free(queue.items);
+        return 1;
+    }
+
+    free_tree(root);
+    free(queue.items);
     return 0;                                       //nothing failed thank god
+}
+
+/* ===== bits, tree storage, decoding ===== */
+
+/*adds one bit to buffer; writes a byte once 8 bits are stored*/
+int write_bit(BitWriter *bw, int bit){
+    bw->buffer = (bw->buffer << 1) | (bit & 1);
+    bw->count++;
+    if (bw->count == 8){
+        if (fputc(bw->buffer, bw->file) == EOF) return 1;
+        bw->buffer = 0;
+        bw->count = 0;
+    }
+    return 0;
+}
+
+/*writes the 8 bits of a byte, most significant first*/
+int write_byte(BitWriter *bw, unsigned char c){
+    for (int i = 7; i >= 0; i--)
+        if (write_bit(bw, (c >> i) & 1) != 0) return 1;
+    return 0;
+}
+
+/*writes last incomplete byte, padded with 0s on the right*/
+int flush_bits(BitWriter *bw){
+    if (bw->count == 0) return 0;
+    bw->buffer <<= (8 - bw->count);
+    if (fputc(bw->buffer, bw->file) == EOF) return 1;
+    bw->buffer = 0;
+    bw->count = 0;
+    return 0;
+}
+
+/*returns 0 or 1, or -1 if end of file*/
+int read_bit(BitReader *br){
+    if (br->count == 0){
+        int c = fgetc(br->file);
+        if (c == EOF) return -1;
+        br->buffer = (unsigned char)c;
+        br->count = 8;
+    }
+    br->count--;
+    return (br->buffer >> br->count) & 1;
+}
+
+int read_byte(BitReader *br){
+    int c = 0;
+    for (int i = 0; i < 8; i++){
+        int bit = read_bit(br);
+        if (bit == -1) return -1;
+        c = (c << 1) | bit;
+    }
+    return c;
+}
+
+/*preorder: leaf = 1 + 8 bits of the char ; internal node = 0 then left then right*/
+int write_tree(BitWriter *bw, const Node *node){
+    if (node->is_leaf){
+        if (write_bit(bw, 1) != 0) return 1;
+        return write_byte(bw, node->ch);
+    }
+    if (write_bit(bw, 0) != 0) return 1;
+    if (write_tree(bw, node->left) != 0) return 1;
+    return write_tree(bw, node->right);
+}
+
+Node *read_tree(BitReader *br){
+    int bit = read_bit(br);
+    if (bit == -1) return NULL;
+    Node *node = calloc(1, sizeof *node);
+    if (node == NULL) return NULL;
+    if (bit == 1){
+        int c = read_byte(br);
+        if (c == -1){ free(node); return NULL; }
+        node->is_leaf = 1;
+        node->ch = (unsigned char)c;
+        return node;
+    }
+    node->left = read_tree(br);
+    node->right = read_tree(br);
+    if (node->left == NULL || node->right == NULL) return NULL;
+    return node;
+}
+
+void free_tree(Node *node){
+    if (node == NULL) return;
+    free_tree(node->left);
+    free_tree(node->right);
+    if (node->is_leaf) free(node->code);
+    free(node);
+}
+
+/*header = number of chars (8 bytes) + tree; then data bits*/
+int encode_file_bits(FILE *input, Node *root, size_t nb_chars, FILE *output){
+    uint64_t n = nb_chars;
+    if (fwrite(&n, sizeof n, 1, output) != 1) return 1;
+    BitWriter bw = {output, 0, 0};
+    if (write_tree(&bw, root) != 0) return 1;
+    int c;
+    while ((c = fgetc(input)) != EOF){
+        const char *code = find_code(root, (unsigned char)c);
+        if (code == NULL) return 1;
+        for (int i = 0; code[i] != '\0'; i++)
+            if (write_bit(&bw, code[i] == '1') != 0) return 1;
+    }
+    if (flush_bits(&bw) != 0) return 1;
+    if (ferror(input) || ferror(output)) return 1;
+    return 0;
+}
+
+int unzip(FILE *input, FILE *output){
+    uint64_t nb_chars;
+    if (fread(&nb_chars, sizeof nb_chars, 1, input) != 1) return 1;
+    BitReader br = {input, 0, 0};
+    Node *root = read_tree(&br);
+    if (root == NULL) return 1;
+    for (uint64_t i = 0; i < nb_chars; i++){
+        const Node *node = root;
+        while (!node->is_leaf){
+            int bit = read_bit(&br);
+            if (bit == -1){ free_tree(root); return 1; }
+            node = bit ? node->right : node->left;
+        }
+        if (fputc(node->ch, output) == EOF){ free_tree(root); return 1; }
+    }
+    free_tree(root);
+    return 0;
 }
