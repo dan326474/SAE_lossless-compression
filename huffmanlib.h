@@ -49,4 +49,25 @@ int encode_file(FILE *input, Node *ROOT, FILE *output);
 int encode_leaves(Node *node, char path[], size_t  depth);
 const char *find_code(const Node *node, unsigned char c);
 
+typedef struct {
+    FILE *file;
+    unsigned char buffer;   //bits waiting to be written / read
+    int count;              //number of bits in buffer
+} BitWriter;
+
+typedef BitWriter BitReader;
+
+int write_bit(BitWriter *bw, int bit);
+int write_byte(BitWriter *bw, unsigned char c);
+int flush_bits(BitWriter *bw);
+int read_bit(BitReader *br);
+int read_byte(BitReader *br);
+
+int write_tree(BitWriter *bw, const Node *node);
+Node *read_tree(BitReader *br);
+void free_tree(Node *node);
+
+int encode_file_bits(FILE *input, Node *root, size_t nb_chars, FILE *output);
+int unzip(FILE *input, FILE *output);
+
 #endif
