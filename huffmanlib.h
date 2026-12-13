@@ -51,8 +51,8 @@ const char *find_code(const Node *node, unsigned char c);
 
 typedef struct {
     FILE *file;
-    unsigned char buffer;   //bits waiting to be written / read
-    int count;              //number of bits in buffer
+    unsigned char buffer;   //bits waiting to be written/read
+    int count;              //no. of bits in buffer
 } BitWriter;
 
 typedef BitWriter BitReader;
