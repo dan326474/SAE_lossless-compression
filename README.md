@@ -110,6 +110,6 @@ Dans les deux cas, le fichier restauré est identique à l'original.
 Projet réalisé dans le cadre d'une SAE de L2 Informatique.
 
 - Danish PUTTYAH
-- Raphël MONTFORT
+- Raphaël MONTFORT
 - Younas DJAROUDI
 - Yann CADIL
